@@ -1,0 +1,58 @@
+{
+ "name": "cli root on macOS",
+ "run-name": "cli root on macOS of 465d05ca309d55ef3c6b96a9f0d991a1aecee41d for pinksaucepasta/paperboat run 52923817575 attempt 1",
+ "on": "push",
+ "permissions": {
+  "contents": "read"
+ },
+ "jobs": {
+  "macos-root": {
+   "name": "cli root on macOS",
+   "runs-on": "macos-26",
+   "timeout-minutes": 45,
+   "steps": [
+    {
+     "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+     "with": {
+      "repository": "pinksaucepasta/paperboat",
+      "ref": "465d05ca309d55ef3c6b96a9f0d991a1aecee41d"
+     }
+    },
+    {
+     "uses": "actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e",
+     "with": {
+      "go-version-file": ".go-version",
+      "cache": true,
+      "cache-dependency-path": "cli/go.sum\nshared/go.sum\ngo.work.sum\n"
+     }
+    },
+    {
+     "name": "tools/ci-job.sh macos-root",
+     "env": {
+      "RUN": "TestChildWithManyGroups|TestStartAs|TestWatchdog|TestOpenSSHExecutorToolDies|TestDaemonGroup|TestRootOnlyGroup|TestParentElevation|TestAProcessThatExited|TestReleasedChild|TestExistingFiles|TestLANKnownHosts|TestOwnedOpenSSH|TestLastAnswer|TestIcecast|TestDisguised|TestServersAreRaced|TestOtherProtocols|TestRealPython|TestPrivateGroup|TestCheckAncestors|TestSync|TestConfigSetAgentSkill|TestCleanUserHome|TestCovR3Win06|TestSudoOverSSH|TestRestartEnrolledHost|TestInstallSays|TestTrustCommand"
+     },
+     "run": "export GITHUB_SHA=465d05ca309d55ef3c6b96a9f0d991a1aecee41d\ntools/ci-job.sh macos-root"
+    },
+    {
+     "name": "Test events",
+     "if": "${{ !cancelled() }}",
+     "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+     "with": {
+      "name": "platform-events-cli-macos-root",
+      "path": "${{ runner.temp }}/gotest-events"
+     }
+    },
+    {
+     "name": "Flaky tests",
+     "if": "${{ !cancelled() }}",
+     "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+     "with": {
+      "name": "flaky-cli-macos-root",
+      "path": "${{ runner.temp }}/flaky",
+      "if-no-files-found": "ignore"
+     }
+    }
+   ]
+  }
+ }
+}
