@@ -1,0 +1,71 @@
+{
+ "name": "package darwin-arm64",
+ "run-name": "package darwin-arm64 of 44c0631d5343c6b703a5f4e2da6057217c9a0fef for pinksaucepasta/paperboat run 51860049484 attempt 1",
+ "on": "push",
+ "permissions": {
+  "contents": "read"
+ },
+ "jobs": {
+  "package": {
+   "name": "package ${{ matrix.target }}",
+   "runs-on": "${{ matrix.runs_on }}",
+   "timeout-minutes": 30,
+   "env": {
+    "RELEASE_VERSION": "2000.01.01.0",
+    "SENTRY_DSN": "https://ci0000@sentry.example.test/1",
+    "DEFAULT_SERVER_URL": "https://api.example.test"
+   },
+   "steps": [
+    {
+     "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+     "with": {
+      "repository": "pinksaucepasta/paperboat",
+      "ref": "44c0631d5343c6b703a5f4e2da6057217c9a0fef"
+     }
+    },
+    {
+     "uses": "actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e",
+     "with": {
+      "go-version-file": ".go-version",
+      "cache": true,
+      "cache-dependency-path": "cli/go.sum"
+     }
+    },
+    {
+     "name": "Download the Go modules",
+     "shell": "bash",
+     "working-directory": "cli",
+     "run": "export GITHUB_SHA=44c0631d5343c6b703a5f4e2da6057217c9a0fef\nfor attempt in 1 2 3; do\n  go mod download && exit 0\n  echo \"go mod download failed (attempt $attempt of 3)\" >&2\n  [ \"$attempt\" = 3 ] || sleep $((attempt * 15))\ndone\nexit 1\n"
+    },
+    {
+     "name": "Build and smoke test the package",
+     "if": "${{ runner.os != 'Windows' }}",
+     "shell": "bash",
+     "env": {
+      "TARGET": "${{ matrix.target }}"
+     },
+     "run": "export GITHUB_SHA=44c0631d5343c6b703a5f4e2da6057217c9a0fef\ncli/tools/package-smoke.sh \"${TARGET%-*}\" \"${TARGET#*-}\" \"dist/pb-$TARGET\" \"$RELEASE_VERSION\" \"$DEFAULT_SERVER_URL\" \"$DEFAULT_SERVER_URL\""
+    },
+    {
+     "name": "Build and smoke test the package",
+     "if": "${{ runner.os == 'Windows' }}",
+     "shell": "powershell",
+     "env": {
+      "TARGET": "${{ matrix.target }}"
+     },
+     "run": "$env:GITHUB_SHA = '44c0631d5343c6b703a5f4e2da6057217c9a0fef'\n./cli/tools/package-smoke.ps1 -Arch ($env:TARGET.Split('-')[1]) -Version $env:RELEASE_VERSION -ServerUrl $env:DEFAULT_SERVER_URL"
+    }
+   ],
+   "strategy": {
+    "matrix": {
+     "include": [
+      {
+       "target": "darwin-arm64",
+       "runs_on": "macos-26"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
