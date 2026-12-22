@@ -1,0 +1,58 @@
+{
+ "name": "cli root on macOS",
+ "run-name": "cli root on macOS of 0e98d08f6ea3b292b5e730e5e35f6ccd3956157a for pinksaucepasta/paperboat run 0 attempt 1",
+ "on": "push",
+ "permissions": {
+  "contents": "read"
+ },
+ "jobs": {
+  "macos-root": {
+   "name": "cli root on macOS",
+   "runs-on": "macos-26",
+   "timeout-minutes": 45,
+   "steps": [
+    {
+     "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+     "with": {
+      "repository": "pinksaucepasta/paperboat",
+      "ref": "0e98d08f6ea3b292b5e730e5e35f6ccd3956157a"
+     }
+    },
+    {
+     "uses": "actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e",
+     "with": {
+      "go-version-file": ".go-version",
+      "cache": true,
+      "cache-dependency-path": "cli/go.sum\nshared/go.sum\ngo.work.sum\n"
+     }
+    },
+    {
+     "name": "tools/ci-job.sh macos-root",
+     "env": {
+      "RUN": "${{ inputs.run }}"
+     },
+     "run": "export GITHUB_SHA=0e98d08f6ea3b292b5e730e5e35f6ccd3956157a\ntools/ci-job.sh macos-root"
+    },
+    {
+     "name": "Test events",
+     "if": "${{ !cancelled() }}",
+     "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+     "with": {
+      "name": "platform-events-cli-macos-root",
+      "path": "${{ runner.temp }}/gotest-events"
+     }
+    },
+    {
+     "name": "Flaky tests",
+     "if": "${{ !cancelled() }}",
+     "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+     "with": {
+      "name": "flaky-cli-macos-root",
+      "path": "${{ runner.temp }}/flaky",
+      "if-no-files-found": "ignore"
+     }
+    }
+   ]
+  }
+ }
+}
