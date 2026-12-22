@@ -1,0 +1,30 @@
+name: vet 513d1be81c
+on: push
+permissions: {contents: read}
+jobs:
+  vet:
+    name: ${{ matrix.os }} ${{ matrix.m }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: linux, m: shared}
+          - {os: linux, m: server}
+          - {os: linux, m: cli}
+          - {os: linux, m: relay}
+          - {os: linux, m: edge}
+          - {os: linux, m: helper}
+          - {os: windows, m: cli}
+          - {os: windows, m: shared}
+          - {os: darwin, m: cli}
+          - {os: darwin, m: shared}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: pinksaucepasta/paperboat, ref: b60e8e8bce5e2d4c63f3882a161a0e07ee7f4bc6}
+      - uses: actions/setup-go@v5
+        with: {go-version-file: .go-version, cache: false}
+      - run: go vet ./...
+        working-directory: ${{ matrix.m }}
+        env: {GOOS: "${{ matrix.os }}", CGO_ENABLED: "${{ matrix.os == 'linux' && '1' || '0' }}"}
