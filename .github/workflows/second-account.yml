@@ -1,0 +1,82 @@
+{
+ "name": "cli on macos-26",
+ "run-name": "cli on macos-26 of 7bd20b8e2be35b795809913a51fcca3d1877c818 for pinksaucepasta/paperboat run 0 attempt 1",
+ "on": "push",
+ "permissions": {
+  "contents": "read"
+ },
+ "jobs": {
+  "platform": {
+   "name": "${{ matrix.module }} on ${{ matrix.os }}",
+   "runs-on": "${{ matrix.os }}",
+   "timeout-minutes": 90,
+   "defaults": {
+    "run": {
+     "shell": "bash",
+     "working-directory": "${{ matrix.module }}"
+    }
+   },
+   "steps": [
+    {
+     "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+     "with": {
+      "repository": "pinksaucepasta/paperboat",
+      "ref": "7bd20b8e2be35b795809913a51fcca3d1877c818"
+     }
+    },
+    {
+     "uses": "actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e",
+     "with": {
+      "go-version-file": ".go-version",
+      "cache": true,
+      "cache-dependency-path": "cli/go.sum\nshared/go.sum\ngo.work.sum\n"
+     }
+    },
+    {
+     "name": "tools/ci-job.sh platform",
+     "shell": "bash",
+     "working-directory": ".",
+     "env": {
+      "MODULE": "${{ matrix.module }}",
+      "PACKAGES": "${{ (matrix.module == 'cli' && inputs.packages) || './...' }}",
+      "SHARED_STEPS": "${{ github.event_name != 'workflow_dispatch' || inputs.shared }}",
+      "RUN": "${{ inputs.run }}",
+      "COUNT": "${{ inputs.count || '1' }}",
+      "NATIVE": "${{ inputs.native && '1' || '' }}",
+      "RACE": "${{ !inputs.norace && (matrix.os == 'macos-26' || (matrix.os == 'windows-latest' && inputs.winrace)) && '-race' || '' }}"
+     },
+     "run": "export GITHUB_SHA=7bd20b8e2be35b795809913a51fcca3d1877c818\ntools/ci-job.sh platform"
+    },
+    {
+     "name": "Test events",
+     "if": "${{ !cancelled() }}",
+     "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+     "with": {
+      "name": "platform-events-${{ matrix.module }}-${{ matrix.os == 'macos-26' && 'macos' || matrix.os == 'windows-11-arm' && 'windows-arm64' || 'windows' }}",
+      "path": "${{ runner.temp }}/gotest-events"
+     }
+    },
+    {
+     "name": "Flaky tests",
+     "if": "${{ !cancelled() }}",
+     "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+     "with": {
+      "name": "flaky-${{ matrix.module }}-${{ matrix.os == 'macos-26' && 'macos' || matrix.os == 'windows-11-arm' && 'windows-arm64' || 'windows' }}",
+      "path": "${{ runner.temp }}/flaky",
+      "if-no-files-found": "ignore"
+     }
+    }
+   ],
+   "strategy": {
+    "matrix": {
+     "include": [
+      {
+       "module": "cli",
+       "os": "macos-26"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
