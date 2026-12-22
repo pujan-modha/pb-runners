@@ -1,0 +1,19 @@
+name: lanprobe
+on: {push: {branches: ["lanprobe-*"]}}
+permissions: {contents: read}
+jobs:
+  test:
+    strategy: {fail-fast: false, matrix: {os: [macos-26, xcode-27]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: pinksaucepasta/paperboat, ref: 6deffdb308b54ee13f0740370402d6491a2b69f5, path: src}
+      - uses: actions/setup-go@v5
+        with: {go-version-file: src/.go-version, cache: false}
+      - run: |
+          cd src/cli
+          go test -race -timeout 20m ./internal/lanscan ./internal/hostruntime/adminapi ./internal/hostruntimecmd ./internal/hostruntime/runtime ./cmd/pb; a=$?
+          go test ./internal/lanscan -run '^$' -fuzz '^FuzzMDNSAnswers$' -fuzztime 60s; b=$?
+          exit $((a+b))
+        shell: bash
